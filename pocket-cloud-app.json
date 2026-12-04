@@ -1,0 +1,32 @@
+{
+  "name": "vision-lab",
+  "displayName": "Vision Lab",
+  "version": "1.0.2",
+  "description": "On-device Android local AI vision (YOLO11, MobileSAM, Depth Anything V2, SmolVLM) & Vulkan SD-Turbo photo generator",
+  "port": 3700,
+  "basePath": "/vision-lab",
+  "routePrefix": "/vision-lab",
+  "hostname": "vision-lab.local",
+  "healthPath": "/vision-lab/api/health",
+  "entry": "server.js",
+  "sharedLibs": [
+    "event-bus",
+    "app-kit",
+    "ui-kit"
+  ],
+  "defaultRole": "web",
+  "icon": "VL",
+  "color": "#22d3ee",
+  "defaultEnv": {
+    "PORT": "3700",
+    "BASE_PATH": "/vision-lab",
+    "NODE_ENV": "production",
+    "CLUSTER_AGENT_URL": "http://127.0.0.1:8080",
+    "FRIGATE_URL": "http://127.0.0.1:5000",
+    "SJCAM_BRIDGE_URL": "http://127.0.0.1:3720",
+    "MQTT_HOST": "127.0.0.1",
+    "MQTT_FALLBACK_HOST": "",
+    "MQTT_PORT": "1883",
+    "VISION_WORKER_PORT": "3710"
+  }
+}

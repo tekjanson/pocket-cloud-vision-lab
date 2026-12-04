@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pocket Cloud Vision Lab</title>
+  <link rel="stylesheet" href="./shared-ui/tokens.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="badge-icon">VL</div>
+      <div>
+        <h1>Pocket Cloud Vision Lab</h1>
+        <small>On-Device Android YOLO11 • MobileSAM • Depth Anything V2 • SmolVLM • SD-Turbo</small>
+      </div>
+    </div>
+    <div class="pills">
+      <span class="pill ok" id="hdrWorkers">Workers: loading...</span>
+      <span class="pill" id="hdrMqtt">MQTT: connecting...</span>
+      <a class="pill pcu-u-80d654" href="/home-hub/">Home Hub</a>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="detect" type="button">Detect &amp; Segment (YOLO + SAM)</button>
+    <button class="tab-btn" data-tab="g2" type="button">G2 Glasses &amp; SJCAM Finder</button>
+    <button class="tab-btn" data-tab="depth" type="button">3D Depth &amp; Vision AI</button>
+    <button class="tab-btn" data-tab="gen" type="button">Photo Gen Studio</button>
+    <button class="tab-btn" data-tab="fleet" type="button">Android Fleet &amp; Live Sensors</button>
+  </nav>
+
+  <main>
+    <!-- TAB 1: DETECT & SEGMENT -->
+    <section id="tab-detect" class="panel active">
+      <div class="grid">
+        <div class="card">
+          <h3>Image Source</h3>
+          <label>Upload Photo</label>
+          <input type="file" id="fileInput" accept="image/*" aria-label="file Input" />
+          <label>Snap Live Phone Camera</label>
+          <div class="row">
+            <select id="phoneCamSelect" class="pcu-u-97445a" aria-label="phone Cam Select"></select>
+            <button class="btn secondary" id="btnSnapPhone" type="button">Snap</button>
+          </div>
+          <label>Snap Frigate NVR Camera</label>
+          <div class="row">
+            <select id="frigateCamSelect" class="pcu-u-97445a" aria-label="frigate Cam Select"></select>
+            <button class="btn secondary" id="btnSnapFrigate" type="button">Snap</button>
+          </div>
+          <label>Snap SJCAM C300 (Wi-Fi Bridge)</label>
+          <div class="row">
+            <button class="btn emerald pcu-u-97445a" id="btnSnapSjcamQuick" type="button">Snap SJCAM C300</button>
+          </div>
+          <hr class="pcu-u-b20926" />
+          <h3>Run On Android</h3>
+          <label>Target Phone</label>
+          <select id="detectNodeSelect" aria-label="detect Node Select">
+            <option value="auto">Auto (Best Phone)</option>
+            <option value="all">Race All 6 Phones (Parallel!)</option>
+          </select>
+          <div class="row pcu-u-56f435">
+            <button class="btn" id="btnYolo" type="button">Run YOLO11</button>
+            <button class="btn violet" id="btnSamCenter" type="button">MobileSAM (Center)</button>
+            <button class="btn secondary pcu-u-6b99de" id="btnToggleCutout" type="button">Toggle Cutout PNG</button>
+          </div>
+          <p class="muted pcu-u-d2c171">Tip: Click anywhere directly on the image to run <strong>MobileSAM click-to-segment</strong> on that object (~100ms cached).</p>
+          <div class="status-line" id="detectStatus">Ready — upload an image or snap a live camera.</div>
+          <div class="det-list" id="detList"></div>
+        </div>
+        <div class="card">
+          <div class="canvas-wrap" id="mainPreviewWrap">
+            <span class="muted" id="previewPlaceholder">No image loaded yet</span>
+            <img id="mainPreviewImg" alt="Preview" class="pcu-u-6b99de" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 1b: G2 GLASSES & SJCAM FINDER -->
+    <section id="tab-g2" class="panel">
+      <div class="grid">
+        <div class="card">
+          <h3>SJCAM C300 Wi-Fi Bridge</h3>
+          <label for="sjcamBridgeUrl">Bridge URL</label>
+          <input id="sjcamBridgeUrl" type="text" value="" placeholder="http://media-box-1.local:3720" aria-label="SJCAM Bridge URL" />
+          <div class="row pcu-u-d2c171">
+            <span class="pill" id="sjcamBridgePill">Checking bridge...</span>
+          </div>
+          <div class="row pcu-u-d2c171">
+            <button class="btn secondary" id="btnSjcamProbe" type="button">Probe C300</button>
+            <button class="btn secondary" id="btnSjcamWifiScan" type="button">Scan C300 Wi-Fi</button>
+            <button class="btn" id="btnSjcamWifiJoin" type="button">Join C300 Wi-Fi</button>
+            <button class="btn emerald" id="btnSjcamSnapTab" type="button">Snap C300</button>
+          </div>
+          <div class="status-line" id="sjcamStatus">Ready to probe media-box Wi-Fi bridge.</div>
+
+          <hr class="pcu-u-b20926" />
+          <h3>Even Realities G2 Visual Finder</h3>
+          <label for="g2SourceSelect">Camera Source</label>
+          <select id="g2SourceSelect" aria-label="G2 Camera Source">
+            <option value="sjcam">SJCAM C300 (Wi-Fi Bridge)</option>
+            <option value="frigate">Frigate NVR Camera</option>
+            <option value="phone">Android Phone Camera</option>
+          </select>
+          <div id="g2TargetWrap" class="pcu-u-6b99de">
+            <label for="g2TargetSelect">Camera Target</label>
+            <select id="g2TargetSelect" aria-label="G2 Camera Target"></select>
+          </div>
+          <label for="g2ModeSelect">Finder Mode</label>
+          <select id="g2ModeSelect" aria-label="G2 Finder Mode">
+            <option value="find">Find Target (YOLO11 + SmolVLM)</option>
+            <option value="describe">Describe Scene (SmolVLM)</option>
+          </select>
+          <label for="g2QueryInput">What are you looking for?</label>
+          <input id="g2QueryInput" type="text" value="keys" placeholder="e.g. keys, coffee mug, phone, cat" aria-label="What are you looking for" />
+          <div class="det-list" id="g2QuickChips">
+            <button class="chip-btn" data-query="keys" type="button">keys</button>
+            <button class="chip-btn" data-query="coffee mug" type="button">coffee mug</button>
+            <button class="chip-btn" data-query="phone" type="button">phone</button>
+            <button class="chip-btn" data-query="cat" type="button">cat</button>
+            <button class="chip-btn" data-query="glasses" type="button">glasses</button>
+          </div>
+          <div class="row pcu-u-56f435">
+            <button class="btn emerald" id="btnG2Start" type="button">Start G2 Finder</button>
+            <button class="btn secondary" id="btnG2Stop" type="button">Stop G2 Finder</button>
+            <button class="btn violet" id="btnG2ScanOnce" type="button">Scan Once</button>
+          </div>
+          <div class="status-line" id="g2FinderStatus">G2 Finder idle.</div>
+
+          <label for="g2EndpointInput">Even G2 App Bridge Endpoint</label>
+          <div class="row">
+            <input id="g2EndpointInput" class="pcu-u-97445a" type="text" readonly aria-label="Even G2 Bridge Endpoint" />
+            <button class="btn secondary" id="btnCopyG2Url" type="button">Copy</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Live Even Realities G2 Lens HUD (576&times;288 Preview)</h3>
+          <div class="g2-hud-screen" id="g2HudScreen">
+            <div class="g2-hud-reticle pcu-u-6b99de" id="g2HudReticle"></div>
+            <div class="g2-hud-text" id="g2HudText">G2 Finder ready</div>
+            <div class="g2-hud-meta" id="g2HudMeta">idle • waiting for scan</div>
+          </div>
+          <h3 class="pcu-u-1b0f49">Latest Vision Gauntlet Frame</h3>
+          <div class="canvas-wrap pcu-u-338a3b">
+            <span class="muted" id="g2FramePlaceholder">Run Scan Once or Start G2 Finder to inspect annotated camera frames</span>
+            <img id="g2FrameImg" alt="G2 Finder Frame" class="pcu-u-6b99de" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: 3D DEPTH & VLM -->
+    <section id="tab-depth" class="panel">
+      <div class="grid">
+        <div class="card">
+          <h3>Depth Anything V2 &amp; SmolVLM</h3>
+          <p class="muted">Uses the currently loaded image from Detect &amp; Segment (or load a new one there).</p>
+          <label>Target Phone</label>
+          <select id="heavyNodeSelect" aria-label="heavy Node Select">
+            <option value="auto">Auto (Vulkan Flagship)</option>
+          </select>
+          <div class="row pcu-u-d2c171">
+            <button class="btn emerald" id="btnRunDepth" type="button">Generate 3D Depth Map</button>
+          </div>
+          <label class="pcu-u-d6f2af">Ask SmolVLM-500M (Vulkan GPU)</label>
+          <textarea id="vlmPrompt" aria-label="vlm Prompt">Describe everything happening in this scene concisely.</textarea>
+          <div class="row pcu-u-d2c171">
+            <button class="btn violet" id="btnRunVlm" type="button">Analyze with SmolVLM</button>
+          </div>
+          <div class="status-line pcu-u-09660f" id="vlmAnswer">Waiting for Depth / VLM request...</div>
+        </div>
+        <div class="card">
+          <div class="canvas-wrap">
+            <span class="muted" id="depthPlaceholder">Run Depth Anything V2 to render the Inferno 3D depth map</span>
+            <img id="depthPreviewImg" alt="Depth Map" class="pcu-u-6b99de" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PHOTO GEN STUDIO -->
+    <section id="tab-gen" class="panel">
+      <div class="grid">
+        <div class="card">
+          <h3>Local Android Photo Generation</h3>
+          <p class="muted">Runs locally on-device with <code>stable-diffusion.cpp</code> + SD-Turbo quantized GGUF.</p>
+          <label>Prompt</label>
+          <textarea id="genPrompt" aria-label="gen Prompt">cyberpunk glowing Neon ramen shop on a rainy Tokyo alley, cinematic lighting, highly detailed</textarea>
+          <label>Negative Prompt (optional)</label>
+          <input id="genNeg" placeholder="blurry, distorted, low quality" aria-label="blurry, distorted, low quality" />
+          <div class="row">
+            <div class="pcu-u-97445a">
+              <label>Resolution</label>
+              <select id="genSize" aria-label="gen Size">
+                <option value="384">384 x 384 (Fast)</option>
+                <option value="512" selected>512 x 512 (Sharp)</option>
+              </select>
+            </div>
+            <div class="pcu-u-97445a">
+              <label>Steps</label>
+              <input id="genSteps" type="number" min="1" max="8" value="4" aria-label="gen Steps" />
+            </div>
+          </div>
+          <label>Target Phone</label>
+          <select id="genNodeSelect" aria-label="gen Node Select">
+            <option value="auto">Auto (Best SD Phone)</option>
+          </select>
+          <div class="row pcu-u-56f435">
+            <button class="btn" id="btnGenerate" type="button">Generate Image Locally</button>
+          </div>
+          <div class="status-line" id="genStatus">Ready.</div>
+        </div>
+        <div class="card">
+          <div class="canvas-wrap pcu-u-338a3b">
+            <span class="muted" id="genPlaceholder">Generated image will appear here</span>
+            <img id="genPreviewImg" alt="Generated Photo" class="pcu-u-6b99de" />
+          </div>
+          <h3 class="pcu-u-1b0f49">Local Gallery</h3>
+          <div class="gal-grid" id="galleryGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: FLEET & LIVE SENSORS -->
+    <section id="tab-fleet" class="panel">
+      <div class="card pcu-u-87c136">
+        <div class="row pcu-u-a562f4">
+          <div>
+            <h3 class="pcu-u-116966">Cluster Stress Benchmark &amp; Real-Time MQTT Sensors</h3>
+            <span class="muted">Streams live hardware sensors from ClusterBridge &rarr; MQTT &rarr; Home Assistant Recorder</span>
+          </div>
+          <div class="row">
+            <button class="btn secondary" id="btnRefreshFleet" type="button">Refresh Fleet</button>
+            <button class="btn" id="btnBenchLight" type="button">Benchmark Vision (All 6 Phones)</button>
+            <button class="btn violet" id="btnBenchHeavy" type="button">Full Stress Benchmark (Incl. VLM)</button>
+          </div>
+        </div>
+        <div id="benchResult"></div>
+      </div>
+      <div class="cards-grid" id="fleetCards"></div>
+    </section>
+  </main>
+
+  <script src="./shared-ui/dom.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

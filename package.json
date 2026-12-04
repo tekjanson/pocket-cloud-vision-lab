@@ -1,0 +1,17 @@
+{
+  "name": "vision-lab",
+  "version": "1.0.2",
+  "private": false,
+  "description": "Distributed On-Device Android AI Vision (YOLO11, MobileSAM, Depth Anything V2, SmolVLM) & Local Photo Gen Studio for Pocket Cloud",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/verify.test.js"
+  },
+  "dependencies": {},
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tekjanson/pocket-cloud-vision-lab.git"
+  }
+}
